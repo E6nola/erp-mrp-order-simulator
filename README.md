@@ -6,6 +6,13 @@ Live Demo: https://e6nola.github.io/erp-mrp-order-simulator/
 
 An end-to-end **Enterprise Resource Planning (ERP) & Material Requirements Planning (MRP-II)** simulator connecting multi-level Bill of Materials (BoM) explosions, warehouse stock shortfall checks, a 5-stage production workflow, and real-time double-entry General Ledger (GL) accounting.
 
+## Trace a stock shortage
+
+1. Select `FG-DESK` and set the order quantity to 1. Note the gross requirement and available stock for one raw material.
+2. Raise the quantity until the requirement exceeds stock. Check that the shortfall equals the requirement minus the available quantity.
+3. Choose **Create Sales Order** and try the BoM check. Use **Procure Shortfall Stock** to clear the shortage, then advance the order through production and QC.
+4. Open **Export GL CSV** after posting. For the same order, compare total debits with total credits. They should balance.
+
 ## Key Features
 
 - **Multi-Level BoM Explosion Calculator**: Breaks down Level 0 Finished Goods (`FG-DESK`, `FG-RACK`, `FG-KIOSK`) into Level 1 Subassemblies and Level 2 Raw Materials to compute gross requirements vs. on-hand stock and net shortfalls.
