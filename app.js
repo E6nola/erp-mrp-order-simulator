@@ -27,7 +27,7 @@
         ]},
         { code: "SA-PDU", name: "Smart Metered PDU Unit", level: 1, qtyPer: 2, cost: 230, children: [
           { code: "RM-CTRL", name: "IoT Power Telemetry Board", level: 2, qtyPer: 1, cost: 145 },
-          { code: "RM-EDGE", name: "ABS Edge Banding Roll", level: 2, qtyPer: 1, cost: 30 }
+          { code: "RM-EDGE", name: "ABS Edge Banding Roll", level: 2, qtyPer: 2, cost: 30 }
         ]}
       ]
     },
@@ -48,12 +48,12 @@
   };
 
   const DEFAULT_STOCK = {
-    "RM-STEEL": { name: "Cold-Rolled Steel Tube (m)", qty: 46, unitCost: 22 },
-    "RM-MOTOR": { name: "Dual Actuator Motor Kit", qty: 7, unitCost: 108 },
-    "RM-PLY": { name: "Birch Core Panel", qty: 14, unitCost: 65 },
-    "RM-EDGE": { name: "ABS Edge Banding Roll", qty: 16, unitCost: 30 },
-    "RM-LOCK": { name: "Biometric Latch Module", qty: 8, unitCost: 95 },
-    "RM-CTRL": { name: "IoT Power Telemetry Board", qty: 9, unitCost: 145 }
+    "RM-STEEL": { name: "Cold-Rolled Steel Tube (m)", qty: 46, unitCost: 22, target: 60 },
+    "RM-MOTOR": { name: "Dual Actuator Motor Kit", qty: 7, unitCost: 108, target: 16 },
+    "RM-PLY": { name: "Birch Core Panel", qty: 14, unitCost: 65, target: 24 },
+    "RM-EDGE": { name: "ABS Edge Banding Roll", qty: 16, unitCost: 30, target: 24 },
+    "RM-LOCK": { name: "Biometric Latch Module", qty: 8, unitCost: 95, target: 16 },
+    "RM-CTRL": { name: "IoT Power Telemetry Board", qty: 9, unitCost: 145, target: 16 }
   };
 
   const DEFAULT_ORDERS = [
@@ -190,12 +190,9 @@
 
     const nextStage = STAGES[idx + 1];
 
-    // Moving from BoM Check -> Production requires reserving available raw stock
     if (order.stage === "BoM Check" && !order.reserved) {
       const { rawTotals, missing } = checkShortfallForOrder(order);
-      if (missing.length > 0) {
-        return;
-      }
+      if (missing.length > 0) return;
       Object.entries(rawTotals).forEach(([code, reqQty]) => {
         state.stock[code].qty -= reqQty;
       });
@@ -229,7 +226,7 @@
   function renderSkuOptions() {
     const select = document.getElementById("skuSelect");
     select.innerHTML = Object.entries(CATALOG)
-      .map(([code, prod]) => `<option value="${code}">${code} &mdash; ${prod.name}</option>`)
+      .map(([code, prod]) => `<option value="${code}">${code} — ${prod.name} (${formatMoney(prod.salePrice)})</option>`)
       .join("");
     select.value = state.selectedSku;
     document.getElementById("qtyInput").value = state.selectedQty;
@@ -239,14 +236,14 @@
     const { rows, rawTotals } = computeBomRows(state.selectedSku, state.selectedQty);
     const { revenue, cogs } = getOrderCostAndPrice({ sku: state.selectedSku, qty: state.selectedQty });
     document.getElementById("quotePreview").textContent =
-      `Estimated Sale: ${formatMoney(revenue)} \u00B7 Standard Material Cost: ${formatMoney(cogs)}`;
+      `Estimated Sale: ${formatMoney(revenue)} · Standard Material Cost: ${formatMoney(cogs)}`;
 
     const tbody = document.getElementById("bomTableBody");
     tbody.innerHTML = rows
       .map((r) => {
         const shortfallCell =
           r.level === 1
-            ? "&mdash;"
+            ? "—"
             : r.shortfall > 0
             ? `<span class="shortfall-bad">-${r.shortfall}</span>`
             : `<span class="shortfall-ok">0 (OK)</span>`;
@@ -265,7 +262,6 @@
       })
       .join("");
 
-    // Update KPI shortfall summary across selected BOM
     let shortfallItems = 0;
     let shortfallCost = 0;
     Object.entries(rawTotals).forEach(([code, gross]) => {
@@ -282,19 +278,29 @@
   function renderStockList() {
     const wrap = document.getElementById("stockList");
     wrap.innerHTML = Object.entries(state.stock)
-      .map(([code, item]) => `
+      .map(([code, item]) => {
+        const target = item.target || DEFAULT_STOCK[code]?.target || 20;
+        const pct = Math.min(100, Math.round((item.qty / target) * 100));
+        const isLow = pct < 45;
+        return `
         <div class="stock-item">
-          <div>
-            <strong>${code}</strong> &middot; ${item.name}
-            <div style="font-size:0.75rem;color:#4A5D70;">Unit cost: ${formatMoney(item.unitCost)}</div>
+          <div class="stock-item-top">
+            <div>
+              <div><span class="stock-code">${code}</span> <span class="stock-name">${item.name}</span></div>
+              <div class="stock-cost">Unit cost: ${formatMoney(item.unitCost)} · Target buffer: ${target}</div>
+            </div>
+            <div class="stock-controls">
+              <button type="button" class="stock-adj" data-code="${code}" data-delta="-5">-5</button>
+              <span class="stock-qty">${item.qty}</span>
+              <button type="button" class="stock-adj" data-code="${code}" data-delta="10">+10</button>
+            </div>
           </div>
-          <div class="stock-controls">
-            <button type="button" class="btn btn-sm stock-adj" data-code="${code}" data-delta="-5">-5</button>
-            <span class="stock-qty">${item.qty}</span>
-            <button type="button" class="btn btn-sm stock-adj" data-code="${code}" data-delta="10">+10</button>
+          <div class="stock-bar-track" aria-hidden="true">
+            <div class="stock-bar-fill ${isLow ? "is-low" : ""}" style="width:${pct}%"></div>
           </div>
         </div>
-      `)
+      `;
+      })
       .join("");
 
     wrap.querySelectorAll(".stock-adj").forEach((btn) => {
@@ -308,23 +314,19 @@
     });
   }
 
-  function renderPipelineSvg() {
-    const svg = document.getElementById("pipelineSvg");
-    const counts = STAGES.map((st) => state.orders.filter((o) => o.stage === st).length);
-    const boxes = STAGES.map((st, idx) => {
-      const x = 12 + idx * 110;
-      const fill = st === "GL Posted" ? "#E3F2EF" : "#FFFFFF";
-      const stroke = st === "GL Posted" ? "#2A7B6F" : "#16587B";
-      const arrow = idx < 4 ? `<path d="M${x + 98} 48h10" stroke="#94A3B8" stroke-width="2" />` : "";
+  function renderPipelineStepper() {
+    const wrap = document.getElementById("pipelineStepper");
+    if (!wrap) return;
+    wrap.innerHTML = STAGES.map((st, idx) => {
+      const count = state.orders.filter((o) => o.stage === st).length;
+      const isFinal = st === "GL Posted";
       return `
-        <g>
-          <rect x="${x}" y="14" width="96" height="68" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.5" />
-          <text x="${x + 48}" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#12263A">${st}</text>
-          <text x="${x + 48}" y="62" text-anchor="middle" font-size="18" font-weight="700" fill="${stroke}">${counts[idx]}</text>
-          ${arrow}
-        </g>`;
+        <div class="step-node ${isFinal ? "step-node--final" : ""}">
+          <span class="step-name">${idx + 1}. ${st}</span>
+          <span class="step-bubble">${count}</span>
+        </div>
+      `;
     }).join("");
-    svg.innerHTML = boxes;
   }
 
   function renderPipelineBoard() {
@@ -344,7 +346,7 @@
                   ? "Post to GL"
                   : isPosted
                   ? "Settled"
-                  : `Advance \u2192 ${STAGES[STAGES.indexOf(order.stage) + 1]}`;
+                  : `Advance → ${STAGES[STAGES.indexOf(order.stage) + 1]}`;
 
               return `
               <div class="order-card ${isPosted ? "posted" : ""}">
@@ -355,13 +357,13 @@
                 <div class="order-card-meta">${order.customer}</div>
                 <div class="order-card-meta">${order.qty} &times; ${order.sku}</div>
                 ${blocked ? `<div class="order-alert">Shortfall: ${check.missing.map((m) => `${m.code} (-${m.needed})`).join(", ")}</div>` : ""}
-                <button type="button" class="btn btn-sm ${isPosted ? "btn-secondary" : "btn-primary"} advance-btn" data-order-id="${order.id}" ${isPosted || blocked ? "disabled" : ""}>
+                <button type="button" class="btn btn-sm ${isPosted ? "btn-soft" : "btn-primary"} advance-btn" data-order-id="${order.id}" ${isPosted || blocked ? "disabled" : ""}>
                   ${nextLabel}
                 </button>
               </div>`;
             })
             .join("")
-        : `<div style="font-size:0.78rem;color:#4A5D70;padding:8px 0;">No orders in ${stage}</div>`;
+        : `<div class="order-card-meta" style="padding:8px 4px;">No orders in ${stage}</div>`;
 
       return `
         <div class="stage-col" data-stage="${stage}">
@@ -390,7 +392,7 @@
       previewRows = buildJournalForOrder(activeSettleCandidate, "PREVIEW", "Pending Settlement");
       const { revenue, cogs } = getOrderCostAndPrice(activeSettleCandidate);
       previewBox.innerHTML =
-        `<strong>Live Settlement Preview (${activeSettleCandidate.id} &middot; ${activeSettleCandidate.stage}):</strong> ` +
+        `<strong>Next Settlement Preview (${activeSettleCandidate.id} · ${activeSettleCandidate.stage}):</strong> ` +
         `DR 1130 Accounts Receivable ${formatMoney(revenue)} / CR 4100 Revenue ${formatMoney(revenue)} &nbsp;|&nbsp; ` +
         `DR 5100 COGS ${formatMoney(cogs)} / CR 1210 Finished Goods ${formatMoney(cogs)}`;
     } else {
@@ -402,7 +404,7 @@
     const postedCredits = state.journals.reduce((s, r) => s + r.credit, 0);
 
     document.getElementById("glIntegrityBadge").textContent =
-      `Posted Trial Balance: ${formatMoney(postedDebits)} DR / ${formatMoney(postedCredits)} CR`;
+      `Trial Balance: ${formatMoney(postedDebits)} DR / ${formatMoney(postedCredits)} CR`;
     document.getElementById("kpiLedgerBalance").textContent =
       postedDebits === postedCredits ? "Balanced" : "Out of Balance";
     document.getElementById("kpiDebitCreditTotals").textContent =
@@ -419,12 +421,12 @@
       .map(
         (r) => `
       <tr>
-        <td style="font-family:ui-monospace,Consolas,monospace;font-weight:600;">${r.jeId}</td>
+        <td style="font-family:var(--font-mono);font-weight:600;">${r.jeId}</td>
         <td>${r.orderId}</td>
         <td>${r.account}</td>
         <td><span class="status-pill ${r.status === "Posted" ? "status-posted" : "status-preview"}">${r.status}</span></td>
-        <td class="num">${r.debit ? formatMoney(r.debit) : "&mdash;"}</td>
-        <td class="num">${r.credit ? formatMoney(r.credit) : "&mdash;"}</td>
+        <td class="num">${r.debit ? formatMoney(r.debit) : "—"}</td>
+        <td class="num">${r.credit ? formatMoney(r.credit) : "—"}</td>
       </tr>`
       )
       .join("");
@@ -450,7 +452,7 @@
     renderSkuOptions();
     renderBomTable();
     renderStockList();
-    renderPipelineSvg();
+    renderPipelineStepper();
     renderPipelineBoard();
     renderLedger();
   }
