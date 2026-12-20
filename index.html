@@ -3,104 +3,123 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ERP &amp; MRP Production-to-Ledger Simulator</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A74FF'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h14' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>Custom Order ERP &amp; MRP Production-to-Ledger Simulator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A0A0A'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23F8D028'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-wrap">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" stroke-linejoin="round"></path>
-            <path d="M12 12 20 7.5M12 12v9M12 12 4 7.5" stroke-linejoin="round"></path>
-          </svg>
-        </div>
-        <div>
-          <h1>Custom Order ERP &amp; MRP Simulator</h1>
-          <p class="brand-sub">Multi-level BoM gross-to-net explosion, warehouse stock allocation, and double-entry GL settlement.</p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <button id="resetDemoBtn" type="button" class="btn btn-soft">Reset Data</button>
-        <button id="exportLedgerCsvBtn" type="button" class="btn btn-primary">Export GL CSV</button>
-      </div>
-    </header>
+  <a class="skip-link" href="#mainWorkspace">Skip to MRP Workspace</a>
 
-    <section class="overview-ribbon" aria-label="Operational Summary & Stage Flow">
-      <div class="summary-stats">
-        <div class="stat-pill">
-          <span class="stat-label">Active Orders</span>
-          <strong class="stat-val" id="kpiActiveOrders">0</strong>
-          <span class="stat-sub" id="kpiOrderSub">In pipeline</span>
+  <header class="noir-header" data-surface="noir">
+    <div class="noir-header-inner">
+      <div class="topbar-row">
+        <div class="brand-mark">
+          <span class="wordmark">PR<span class="sn-solar-o" aria-hidden="true"></span><span class="sr-only">O</span>D MRP</span>
+          <span class="brand-edition">ERP / MRP-II Production Ledger</span>
         </div>
-        <div class="stat-pill">
-          <span class="stat-label">Material Shortfalls</span>
-          <strong class="stat-val stat-val--warn" id="kpiShortfallCount">0</strong>
-          <span class="stat-sub" id="kpiShortfallCost">$0 needed</span>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Posted Revenue</span>
-          <strong class="stat-val stat-val--blue" id="kpiPostedRevenue">$0</strong>
-          <span class="stat-sub" id="kpiPostedOrders">0 settled</span>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Ledger Integrity</span>
-          <strong class="stat-val stat-val--ok" id="kpiLedgerBalance">Balanced</strong>
-          <span class="stat-sub" id="kpiDebitCreditTotals">DR $0 = CR $0</span>
+
+        <nav class="header-nav" aria-label="Workspace sections">
+          <a href="#bufferSection">Buffer</a>
+          <a href="#bomSection">BoM</a>
+          <a href="#warehouseSection">Warehouse</a>
+          <a href="#pipelineSection">Pipeline</a>
+          <a href="#ledgerSection">Ledger</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button id="resetDemoBtn" type="button" class="btn btn-noir-ghost">Reset Data</button>
+          <button id="exportLedgerCsvBtn" type="button" class="btn btn-solar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M12 4v12"></path>
+              <path d="M7 11l5 5 5-5"></path>
+              <path d="M4 20h16"></path>
+            </svg>
+            Export GL CSV
+          </button>
         </div>
       </div>
 
-      <div class="stage-stepper" id="pipelineStepper" aria-label="5-stage ERP order pipeline"></div>
-      <svg id="pipelineSvg" class="sr-only" viewBox="0 0 560 96" aria-hidden="true"></svg>
-    </section>
+      <div class="stepper-band">
+        <div class="stage-stepper" id="pipelineStepper" role="group" aria-label="5-stage ERP production progress ribbon"></div>
+      </div>
+    </div>
+  </header>
 
-    <section class="workspace-grid">
-      <article class="card" aria-label="Multi-Level BoM Explosion Calculator">
-        <div class="card-head">
+  <main id="mainWorkspace" class="phi-shell">
+    <div class="broadsheet" data-surface="light">
+      <section class="broadsheet-intro" aria-label="Production & Material Overview">
+        <h1>Custom Order ERP &amp; MRP</h1>
+        <p class="broadsheet-lead">Multi-level Bill of Materials gross-to-net explosion, live warehouse stock allocation, and balanced double-entry General Ledger settlement.</p>
+      </section>
+
+      <section class="hero-metric-strip" aria-label="Production & Financial Summary">
+        <div class="focal-stat">
+          <div class="focal-figure-wrap">
+            <strong class="hero-value" id="heroPipelineValue">$0</strong>
+            <span class="hero-vertical-tag sn-vertical-rl" id="heroStageTag">5 ORDERS</span>
+          </div>
+          <div class="focal-caption">
+            <span class="metric-title">Pipeline Order Value</span>
+            <span class="metric-sub" id="kpiOrderSub">0 active in production</span>
+            <span class="sr-only" id="kpiActiveOrders">0</span>
+          </div>
+        </div>
+
+        <div class="open-metrics">
+          <div class="open-metric">
+            <span class="metric-title">Posted Revenue</span>
+            <strong class="metric-val" id="kpiPostedRevenue">$0</strong>
+            <span class="metric-sub" id="kpiPostedOrders">0 settled</span>
+          </div>
+
+          <div class="open-metric">
+            <span class="metric-title">Shortfalls</span>
+            <strong class="metric-val" id="kpiShortfallCount">0</strong>
+            <span class="metric-sub" id="kpiShortfallCost">$0 needed</span>
+          </div>
+
+          <div class="open-metric">
+            <span class="metric-title">Trial Balance</span>
+            <strong class="metric-val" id="kpiLedgerBalance">Balanced</strong>
+            <span class="metric-sub" id="kpiDebitCreditTotals">DR $0 = CR $0</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="bufferSection" class="sheet-section" aria-labelledby="bufferHeading">
+        <div class="section-bar">
+          <h2 id="bufferHeading">Material Buffer Allocation</h2>
+          <span class="section-meta tabular" id="bufferTotalMeta">0 / 0 target units</span>
+        </div>
+
+        <div class="buffer-tape" id="bufferTape" role="img" aria-label="Proportional warehouse material buffer breakdown"></div>
+        <div class="buffer-legend" id="bufferLegend"></div>
+      </section>
+
+      <div id="actionFeedback" class="feedback-strip is-empty" role="status" aria-live="polite"></div>
+
+      <section id="bomSection" class="sheet-section" aria-labelledby="bomHeading">
+        <div class="section-bar">
           <div>
-            <h2>Multi-Level BoM Explosion &amp; Order Builder</h2>
-            <p class="card-sub">Explodes Finished Goods (L0) into Subassemblies (L1) and Raw Materials (L2) against live warehouse stock.</p>
+            <h2 id="bomHeading">Multi-Level BoM Breakdown</h2>
           </div>
-          <span class="pill-tag">MRP-II Gross-to-Net</span>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span class="section-meta tabular" id="bomSkuSummary">FG-DESK : 4 units</span>
+            <button id="procureShortfallBtn" type="button" class="btn btn-hairline btn-compact">Procure Shortfall Stock</button>
+          </div>
         </div>
 
-        <form id="newOrderForm" class="order-form">
-          <div class="form-row-top">
-            <label class="field">
-              <span>Customer / Account</span>
-              <input id="customerInput" type="text" value="PT Nusantara Logistics" required>
-            </label>
-            <label class="field field-qty">
-              <span>Order Qty</span>
-              <input id="qtyInput" type="number" min="1" max="100" value="4" required>
-            </label>
-          </div>
-          <label class="field">
-            <span>Finished Good SKU</span>
-            <select id="skuSelect"></select>
-          </label>
-          <div class="form-foot">
-            <div class="quote-chip" id="quotePreview">Estimated Sale: $0 &middot; Standard Cost: $0</div>
-            <button type="submit" class="btn btn-primary">Create Sales Order</button>
-          </div>
-        </form>
+        <p class="section-copy">Explodes Finished Goods (L0) into Subassemblies (L1) and Raw Materials (L2) against live warehouse inventory.</p>
 
-        <div class="sub-head">
-          <h3>Multi-Level BoM Breakdown</h3>
-          <button id="procureShortfallBtn" type="button" class="btn btn-soft btn-sm">Procure Shortfall Stock</button>
-        </div>
-
-        <div class="table-scroll">
-          <table>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Multi-level Bill of Materials table">
+          <table class="sn-table">
             <thead>
               <tr>
                 <th>Level &amp; Component</th>
-                <th class="num">Qty/Unit</th>
+                <th class="num">Qty / Unit</th>
                 <th class="num">Gross Req</th>
                 <th class="num">On-Hand</th>
                 <th class="num">Shortfall</th>
@@ -110,61 +129,156 @@
             <tbody id="bomTableBody"></tbody>
           </table>
         </div>
-      </article>
+      </section>
 
-      <article class="card" aria-label="Raw Material Stock Monitor">
-        <div class="card-head">
-          <div>
-            <h2>Warehouse Material Stock</h2>
-            <p class="card-sub">Replenish or draw down raw materials to unblock orders at BoM Check.</p>
+      <section id="warehouseSection" class="sheet-section" aria-labelledby="warehouseHeading">
+        <div class="section-bar">
+          <h2 id="warehouseHeading">Warehouse Material Stock</h2>
+          <span class="section-meta">INV-01 Raw Material Ledger</span>
+        </div>
+
+        <p class="section-copy">Replenish or draw down raw material lots to resolve BoM Check gates across queued sales orders.</p>
+
+        <div class="stock-ledger" id="stockList"></div>
+      </section>
+
+      <section id="pipelineSection" class="sheet-section" aria-labelledby="pipelineHeading">
+        <div class="section-bar">
+          <h2 id="pipelineHeading">Order Workflow Pipeline</h2>
+          <span class="section-meta" id="pipelineStageSummary">All 5 Stages</span>
+        </div>
+
+        <div class="filter-discs" id="pipelineFilterBar" role="tablist" aria-label="Filter orders by production stage"></div>
+
+        <div class="pipeline-list" id="pipelineBoard"></div>
+      </section>
+
+      <section id="ledgerSection" class="sheet-section" aria-labelledby="ledgerHeading">
+        <div class="section-bar">
+          <h2 id="ledgerHeading">Double-Entry General Ledger</h2>
+          <span class="section-meta tabular" id="glIntegrityBadge">Trial Balance: $0 DR / $0 CR</span>
+        </div>
+
+        <div class="gl-preview-band" id="glNextPreview"></div>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-label="General Ledger double-entry journal table">
+          <table class="sn-table">
+            <thead>
+              <tr>
+                <th>Journal ID</th>
+                <th>Order Ref</th>
+                <th>Account Code &amp; Title</th>
+                <th>Status</th>
+                <th class="num">Debit ($)</th>
+                <th class="num">Credit ($)</th>
+              </tr>
+            </thead>
+            <tbody id="glTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="builder-column" aria-label="Custom Order Simulator and Dispatch">
+      <div class="builder-top">
+        <svg class="builder-ring-motif" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <circle cx="60" cy="60" r="46" stroke="#F8B828" stroke-width="24"></circle>
+        </svg>
+
+        <div class="builder-heading">
+          <h2>Custom Order Simulator</h2>
+          <p>Configure finished SKU quantities to evaluate BoM material coverage, standard COGS, and dispatch lead time.</p>
+        </div>
+
+        <div id="orderFormErrors" class="form-error-summary" role="alert" tabindex="-1" hidden></div>
+
+        <form id="newOrderForm" class="order-form" novalidate>
+          <div class="field-group">
+            <label class="field-label" for="customerInput">Customer / Account</label>
+            <input id="customerInput" class="sn-input" type="text" value="PT Nusantara Logistics" placeholder="Enter client organization name" required>
           </div>
-          <span class="pill-tag">INV-01</span>
-        </div>
 
-        <div class="stock-list" id="stockList"></div>
-      </article>
-    </section>
+          <div class="field-group">
+            <label class="field-label" for="skuSelect">Finished Good SKU</label>
+            <select id="skuSelect" class="sn-select"></select>
+          </div>
 
-    <section class="card" aria-label="5-Stage Order Workflow Pipeline">
-      <div class="card-head">
-        <div>
-          <h2>Order Workflow Pipeline</h2>
-          <p class="card-sub">Advance each order sequentially from intake to GL Posted. Settling automatically posts Revenue &amp; COGS entries.</p>
-        </div>
-        <span class="pill-tag" id="pipelineStageSummary">5 Stages Active</span>
+          <div class="field-group">
+            <label class="field-label" for="qtyInput">Order Quantity (Units)</label>
+            <div class="qty-control-row">
+              <div class="qty-stepper">
+                <button id="qtyDecBtn" type="button" class="qty-btn" aria-label="Decrease order quantity">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true">
+                    <path d="M5 12h14"></path>
+                  </svg>
+                </button>
+                <input id="qtyInput" class="qty-input-box" type="number" min="1" max="100" value="4" required>
+                <button id="qtyIncBtn" type="button" class="qty-btn" aria-label="Increase order quantity">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="qty-presets" role="group" aria-label="Quick quantity presets">
+                <button type="button" class="qty-disc" data-qty="1">1</button>
+                <button type="button" class="qty-disc" data-qty="4">4</button>
+                <button type="button" class="qty-disc" data-qty="8">8</button>
+                <button type="button" class="qty-disc" data-qty="12">12</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="readiness-block" id="builderReadiness"></div>
+        </form>
       </div>
 
-      <div class="pipeline-board" id="pipelineBoard"></div>
-    </section>
-
-    <section class="card" aria-label="Double-Entry General Ledger Preview">
-      <div class="card-head">
-        <div>
-          <h2>Double-Entry General Ledger Journal</h2>
-          <p class="card-sub">Live settlement preview of the next order plus all posted journal lines.</p>
+      <div class="triband-dock">
+        <div class="triband-slab" data-surface="noir">
+          <div class="slab-row">
+            <span class="slab-key">Standard Cost (COGS)</span>
+            <span class="slab-val" id="breakdownCogs">$0</span>
+          </div>
+          <div class="slab-row">
+            <span class="slab-key">Gross Margin</span>
+            <span class="slab-val" id="breakdownMargin">$0 (0%)</span>
+          </div>
+          <div class="slab-row">
+            <span class="slab-key">Est. Lead Time</span>
+            <span class="slab-val" id="breakdownLeadTime">0 Days</span>
+          </div>
+          <div class="slab-row">
+            <span class="slab-key">MRP Stock Gate</span>
+            <span class="slab-val" id="breakdownGate">Clear</span>
+          </div>
+          <div class="slab-divider"></div>
+          <div class="slab-total-row">
+            <span class="slab-key">Estimated Sale</span>
+            <strong class="slab-total-val" id="quotePreview">$0</strong>
+          </div>
         </div>
-        <span class="pill-tag pill-tag--ok" id="glIntegrityBadge">Trial Balance: $0 DR / $0 CR</span>
-      </div>
 
-      <div class="gl-preview-box" id="glNextPreview"></div>
+        <button type="submit" form="newOrderForm" class="triband-cta">
+          <span>Create Sales Order</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M5 12h14"></path>
+            <path d="M13 6l6 6-6 6"></path>
+          </svg>
+        </button>
 
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Journal ID</th>
-              <th>Order Ref</th>
-              <th>Account Code &amp; Title</th>
-              <th>Status</th>
-              <th class="num">Debit ($)</th>
-              <th class="num">Credit ($)</th>
-            </tr>
-          </thead>
-          <tbody id="glTableBody"></tbody>
-        </table>
+        <p class="triband-footnote">New orders enter Stage 01 (Order). Raw materials are reserved from INV-01 only upon clearing Stage 02 (BoM Check).</p>
       </div>
-    </section>
-  </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-identity">
+        <strong>Muhammad Sultan Hafidz Herawan</strong> &middot; S1 Sistem Informasi &middot; Fakultas Teknologi Cerdas (FTC) &middot; UDINUS
+      </div>
+      <div>ERP &amp; MRP-II Production-to-Ledger Simulator &middot; Persistent Local State</div>
+    </div>
+  </footer>
 
   <script src="app.js"></script>
 </body>
