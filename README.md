@@ -16,10 +16,11 @@ An end-to-end **Enterprise Resource Planning (ERP) & Material Requirements Plann
 ## Key Features
 
 - **Multi-Level BoM Explosion Calculator**: Breaks down Level 0 Finished Goods (`FG-DESK`, `FG-RACK`, `FG-KIOSK`) into Level 1 Subassemblies and Level 2 Raw Materials to compute gross requirements vs. on-hand stock and net shortfalls.
-- **Interactive Warehouse Stock & Procurement**: Adjust raw material quantities or trigger one-click shortfall procurement to unblock orders awaiting material verification.
-- **5-Stage Order Workflow Pipeline**: Track and advance custom orders through `Order -> BoM Check -> Production -> QC -> GL Posted`, enforcing stock reservation at the BoM Check gate.
+- **Material Buffer Allocation & Warehouse Ledger**: Visualizes ready surplus, BoM-allocated units, and target deficits in a proportional buffer bar alongside live per-SKU inventory adjustments and one-click shortfall procurement.
+- **Custom Order Cost & Lead Time Simulator**: Calculates standard material COGS, gross margin, procurement-adjusted lead time, and stock gate readiness before dispatching new orders.
+- **5-Stage Order Workflow Pipeline**: Filter and advance custom orders across `Order -> BoM Check -> Production -> QC -> GL Posted`, enforcing stock reservation at the BoM Check gate and one-click BoM inspection per order.
 - **Real-Time Double-Entry General Ledger**: Automatically posts balanced Debit/Credit journal entries (`1130 Accounts Receivable`, `4100 Custom Order Revenue`, `5100 Cost of Goods Sold`, `1210 Finished Goods Inventory`) upon settlement and previews pending entries live.
-- **Persistent Workspace & GL Export**: Persists orders, stock levels, and posted journals in `localStorage` with a **Reset Demo** control and CSV General Ledger export.
+- **Persistent Workspace & GL Export**: Persists orders, stock levels, and posted journals in `localStorage` with a **Reset Data** control and CSV General Ledger export.
 
 ## Information Systems Context
 
@@ -27,4 +28,5 @@ Modern manufacturing ERPs integrate **Production Planning (PP)**, **Materials Ma
 
 ## Author
 
-**Muhammad Sultan Hafidz Herawan (E6nola)**
+**Muhammad Sultan Hafidz Herawan**
+S1 Sistem Informasi, Fakultas Teknologi Cerdas (FTC), Universitas Dian Nuswantoro (UDINUS)
