@@ -1,5 +1,8 @@
 # Custom Order ERP & MRP Production-to-Ledger Simulator
 
+![erp-mrp-order-simulator preview](assets/preview.png)
+
+
 Live Demo: https://e6nola.github.io/erp-mrp-order-simulator/
 
 ## Overview
